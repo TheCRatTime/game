@@ -1,0 +1,95 @@
+/*
+ * Copyright (C) 2026 TheCRatTime
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "game.h"
+#include "gc.h"
+#include "objects.h"
+
+static void entity_helper(void* p, int mode) {
+  if (p && !mode) {
+    gc_mark(((entity*)p)->inventory);
+    gc_mark(((entity*)p)->next);
+  }
+}
+
+entity* make_e(void) {
+  entity* ret = (entity*)gcralloc(sizeof(entity));
+  if (ret) {
+    ret->x = -1;
+    ret->y = -1;
+    ret->alive = 1;
+
+    gc_set(ret, entity_helper);
+
+    ret->next = game.entities;
+    game.entities = ret;
+  }
+
+  return ret;
+}
+
+static void item_helper(void* p, int mode) {
+  if (p && !mode) {
+    gc_mark(((item*)p)->next);
+  }
+}
+
+item* make_i(void) {
+  item* ret = (item*)gcralloc(sizeof(entity));
+
+  /* gc_set() checks p for NULL, not bug. */
+  gc_set(ret, item_helper);
+
+  return ret;
+}
+
+char icon_i(item* i) {
+  if (i) {
+    switch (i->type) {
+      case IT_CHEKUSHKA: return 'u';
+      default: return '?';
+    }
+  } else return '?';
+}
+
+char* name_i(item* i) {
+  if (i) {
+    switch (i->type) {
+      case IT_CHEKUSHKA: return "chekushka";
+      default: return "some item";
+    }
+  } else return "some item";
+}
+
+char icon_e(entity* e) {
+  if (e) {
+    switch (e->type) {
+      case EN_PLAYER: return '@'; 
+      case EN_GOPNIK: return 'g';
+      default: return '?';
+    }
+  } else return '?';
+}
+
+char* name_e(entity* e) {
+  if (e) {
+    switch (e->type) {
+      case EN_PLAYER: return "Player"; 
+      case EN_GOPNIK: return "Gopnik";
+      default: return "Someone";
+    }
+  } else return "Someone";
+}
