@@ -19,10 +19,8 @@
 #include "objects.h"
 #include "screen.h"
 
-#include <stdlib.h>
-#include <string.h>
-
 #include <signal.h>
+#include <stdlib.h>
 
 static void game_helper(void* p, int mode) {
   (void)p;
@@ -42,11 +40,23 @@ int game2gc(void) {
   return 0;
 }
 
+static entity* player_as_entity(void) {
+  static entity e;
+  e.atk = game.player.atk;
+  e.hp = game.player.hp;
+  e.inventory = game.player.inventory;
+  e.next = NULL;
+  e.type = EN_PLAYER;
+  e.x = game.player.x;
+  e.y = game.player.y;
+  return &e;
+}
+
 static entity* find_entity(int x, int y) {
   entity* cur = game.entities;
 
   if (game.player.x == x &&
-      game.player.y == y) return &game.player;
+      game.player.y == y) return player_as_entity();
 
   while (cur) {
     if (cur->x == x && cur->y == y) return cur;
@@ -105,10 +115,16 @@ int do_step(entity* e, int move) {
   if (e2) {
     e2->hp -= e->atk;
     
-    if (e2 == &game.player) {
+    if (e2->type == EN_PLAYER) {
       msgf("%s attack you!", name_e(e));
-    } else {
+
+      /* e2 gave as fake entity struct, need to change real
+         player HP. */
+      game.player.hp -= e->atk;
+    } else if (e->type == EN_PLAYER) {
       msgf("Attack %s!", name_e(e));
+    } else {
+      msgf("%s attack %s!", name_e(e), name_e(e2));
     }
     
     return 1;
@@ -116,10 +132,45 @@ int do_step(entity* e, int move) {
     return 0;
   }
 
-  e->x = tx;
-  e->y = ty;
+  if (e->type != EN_PLAYER) {
+    e->x = tx;
+    e->y = ty;
+  } else {
+    game.player.x = tx;
+    game.player.y = ty;
+  }
 
   return 1;
+}
+
+static int drop_item(entity* e) {
+  item* i;
+  item* saved;
+  
+  if (!e || !e->inventory) return 0;
+
+  i = e->inventory;
+  saved = i->next;
+  
+  i->x = e->x;
+  i->y = e->y;
+  
+  i->next = game.items;
+  game.items = i;
+  e->inventory = saved;
+
+  return 0;
+}
+
+static void kill_entity(entity* prev, entity* e) {
+  msgf("Killed %s!", name_e(e));
+  if (prev) {
+    prev->next = e->next;
+  } else {
+    game.entities = e->next;
+  }
+
+  while (drop_item(e));
 }
 
 static void move_enemies(void) {
@@ -131,13 +182,7 @@ static void move_enemies(void) {
     int dy = abs(game.player.y - e->y);
 
     if (e->hp <= 0) {
-      msgf("Killed %s!", name_e(e));
-      if (prev) {
-        prev->next = e->next;
-      } else {
-        game.entities = e->next;
-      }
-
+      kill_entity(prev, e);
       continue;
     }
     
@@ -153,6 +198,11 @@ static void move_enemies(void) {
       do_step(e, game.player.y - e->y < 0 ?
               MOVE_UP : MOVE_DOWN);
       
+    if (e->hp <= 0) {
+      kill_entity(prev, e);
+      continue;
+    }
+
     prev = e;
   }
 }
@@ -181,11 +231,12 @@ static void set_signals(void) {
 }
 
 struct game game = {
-  {NULL, NULL, -1, -1, 1, 25, 5, EN_PLAYER},
+  {NULL, 5, 25, -1, -1, 25, 5},
   NULL,
   NULL,
   find_entity,
   find_item,
+  player_as_entity,
   move_enemies,
   set_signals,
   1,

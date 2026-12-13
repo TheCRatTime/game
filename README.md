@@ -5,6 +5,16 @@
 This is alpha version of game, something can change and
 something can break.
 
+### Status
+- Have items handling
+- Healing every 6 turns
+- Enemies can drop items.
+
+### To do
+- Map Generation
+- Dialogs
+- New items and NPC
+
 ## Features
 - **C89**/**C90** code standard.
 - **Readable code**: you can see a project and write roguelike by yourself!

@@ -16,38 +16,15 @@
 
 #include "game.h"
 #include "gc.h"
+#include "loop.h"
 #include "objects.h"
 #include "screen.h"
-
-#include <stdio.h>
-
-static int game_loop(void) {
-  int input;
-
-  if (game.running == 0 || game.player.hp <= 0) {
-    msg("Game over!");
-    return 1;
-  }
-
-  input = getchar();
-  
-  if (input == 'q' || input == EOF) { game.running = 0; return 2; }
-  if (input == '\n') return 2;
-
-  if (!do_step(&game.player, input) && input != '.') return 2;
-
-  game.turn++;
-
-  game.move_enemies();
-  gc_run();
-  
-  return 0;
-}
 
 static int fake_gen(void) {
   int x, y;
   entity* enemy;
   entity* enemy2;
+  item* chekushka;
 
   game.running = 1;
   game.set_signals();
@@ -55,12 +32,10 @@ static int fake_gen(void) {
   for (y = 0; y < MAP_HE; y++) {
     for (x = 0; x < MAP_WI; x++) {
       if (x == 0 || y == 0 || y == MAP_HE-1 || x == MAP_WI-1) {
-        map[y][x] = '#';
-      } else map[y][x] = '.';
+        map[y][x] = MAP_WALL;
+      } else map[y][x] = MAP_FLOOR;
     }
   }
-
-  if (game2gc()) return 1;
 
   enemy = make_e();
   if (!enemy) return 1;
@@ -80,29 +55,36 @@ static int fake_gen(void) {
   enemy2->x = 20;
   enemy2->y = 18;
 
+  chekushka = make_i();
+  if (!chekushka) return 1;
+
+  /* Give chekushka to gopnik.
+     If gopnik have killed, chekushka will be on the floor. */
+  chekushka->type = IT_CHEKUSHKA;
+  enemy->inventory = chekushka;
+
   game.player.x = 11;
   game.player.y = 15;
+
+  link_e(enemy);
+  link_e(enemy2);
 
   return 0;
 }
 
 int main(void) {
+  int code;
+  
   if (fake_gen()) {
     gc_reset();
     gc_run();
     return 1;
   }
   
-  draw();
-  
-  for (;;) {
-    int code = game_loop();
-    if (code == 1) break;
-    if (code != 2) draw();
-  }
+  code = g_loop();
 
   gc_reset();
   gc_run();
 
-  return 0;
+  return code;
 }

@@ -23,11 +23,17 @@ typedef struct item {
   short x, y, type;
 } item;
 
+/* Game player */
+typedef struct player {
+  item* inventory;
+  short heal_counter, max_hp, x, y, hp, atk;
+} player;
+
 /* Game entity */
 typedef struct entity {
   struct entity* next;
   item* inventory;
-  short x, y, alive, hp, atk, type;
+  short x, y, hp, atk, type;
 } entity;
 
 /* Enitity player */
@@ -51,10 +57,19 @@ char icon_i(item* i);
 /* Get enemy icon */
 char icon_e(entity* e);
 
+/* Get player icon */
+char icon_p(void);
+
 /* Get item name as string. */
 char* name_i(item* i);
 
 /* Get enemy name as string */
 char* name_e(entity* e);
+
+/* Link enemy to the map. */
+void link_e(entity* e);
+
+/* Link item to the map. */
+void link_i(item* e);
 
 #endif /* OBJECTS_H */

@@ -20,11 +20,12 @@
 #include "objects.h"
 
 struct game {
-  entity player;
+  player player;
   entity* entities;
   item* items;
   entity* (*find_e)(int, int);
   item* (*find_i)(int, int);
+  entity* (*p_as_e)(void);
   void (*move_enemies)(void);
   void (*set_signals)(void);
   unsigned long turn;

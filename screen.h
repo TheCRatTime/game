@@ -19,6 +19,12 @@
 
 #include <stdarg.h>
 
+/* Wall on the map */
+#define MAP_WALL '#'
+
+/* Floor on the map */
+#define MAP_FLOOR '.'
+
 /* Map width */
 #define MAP_WI 60
 
@@ -42,6 +48,15 @@ void msgf(const char* fmt, ...);
 
 /* msgf's va_list version */
 void vmsgf(const char* fmt, va_list ap);
+
+/* Print message, but not print newline */
+void nmsg(const char* s);
+
+/* Print formatted message, but not print newline */
+void nmsgf(const char* fmt, ...);
+
+/* nmsgf's va_list version */
+void vnmsgf(const char* fmt, va_list ap);
 
 /* Draw screen */
 void draw(void);

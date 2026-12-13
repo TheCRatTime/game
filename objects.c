@@ -30,12 +30,8 @@ entity* make_e(void) {
   if (ret) {
     ret->x = -1;
     ret->y = -1;
-    ret->alive = 1;
 
     gc_set(ret, entity_helper);
-
-    ret->next = game.entities;
-    game.entities = ret;
   }
 
   return ret;
@@ -50,7 +46,6 @@ static void item_helper(void* p, int mode) {
 item* make_i(void) {
   item* ret = (item*)gcralloc(sizeof(entity));
 
-  /* gc_set() checks p for NULL, not bug. */
   gc_set(ret, item_helper);
 
   return ret;
@@ -92,4 +87,20 @@ char* name_e(entity* e) {
       default: return "Someone";
     }
   } else return "Someone";
+}
+
+char icon_p(void) { return '@'; }
+
+void link_e(entity *e) {
+  if (e) {
+    e->next = game.entities;
+    game.entities = e;
+  }
+}
+
+void link_i(item *i) {
+  if (i) {
+    i->next = game.items;
+    game.items = i;
+  }
 }

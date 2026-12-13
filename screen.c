@@ -30,7 +30,7 @@ int map_can(int x, int y) {
 }
 
 int map_step(int x, int y) {
-  if (!map_can(x, y) || map[y][x] != '.')
+  if (!map_can(x, y) || map[y][x] != MAP_FLOOR)
     return 0;
   return 1;
 }
@@ -41,7 +41,8 @@ void draw(void) {
   item* i;
   
   memset(screen, 0, sizeof(screen));
-  
+
+  /* Just map */
   for (y = 0; y < MAP_HE; y++) {
     for (x = 0; x < MAP_WI; x++) {
       screen[y][x] = map[y][x];
@@ -49,25 +50,28 @@ void draw(void) {
     screen[y][x] = '\n';
   }
 
+  /* Items */
   for (i = game.items; i != NULL; i = i->next) {
     if (map_can(i->x, i->y)) {
       screen[i->y][i->x] = icon_i(i);
     }
   }
 
+  /* Entities */
   for (e = game.entities; e != NULL; e = e->next) {
     if (map_can(e->x, e->y)) {
       screen[e->y][e->x] = icon_e(e);
     }
   }
 
+  /* Player */
   if (map_can(game.player.x, game.player.y)) {
-    screen[game.player.y][game.player.x] =
-      icon_e(&game.player);
+    screen[game.player.y][game.player.x] = icon_p();
   }
 
   fwrite(screen, 1, sizeof(screen), stdout);
 
+  /* Info. */
   printf("YOU: HP:%hd, ATK:%hd, TURN:%lu\n",
          game.player.hp, game.player.atk,
          game.turn);
@@ -99,5 +103,31 @@ void msgf(const char* fmt, ...) {
 
   va_start(ap, fmt);
   vmsgf(fmt, ap);
+  va_end(ap);
+}
+
+void nmsg(const char* s) {
+  fputs(s, stdout);
+}
+
+/* Disable again. */
+#ifdef __clang__
+# pragma clang diagnostic push
+# pragma clang diagnostic ignored "-Wformat-nonliteral"
+#endif /* __clang__ */
+
+void vnmsgf(const char* fmt, va_list ap) {
+  vprintf(fmt, ap);
+}
+
+#ifdef __clang__
+# pragma clang diagnostic pop
+#endif /* __clang__ */
+
+void nmsgf(const char* fmt, ...) {
+  va_list ap;
+
+  va_start(ap, fmt);
+  vnmsgf(fmt, ap);
   va_end(ap);
 }
