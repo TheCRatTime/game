@@ -72,9 +72,9 @@ void draw(void) {
   fwrite(screen, 1, sizeof(screen), stdout);
 
   /* Info. */
-  printf("YOU: HP:%hd, ATK:%hd, TURN:%lu\n",
-         game.player.hp, game.player.atk,
-         game.turn);
+  printf("YOU: HP:%hd/%hd, ATK:%hd, TURN:%lu\n",
+         game.player.hp, game.player.max_hp,
+         game.player.atk, game.turn);
   fflush(stdout);
 }
 

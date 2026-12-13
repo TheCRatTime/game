@@ -6,14 +6,13 @@ This is alpha version of game, something can change and
 something can break.
 
 ### Status
-- Have items handling
-- Healing every 6 turns
-- Enemies can drop items.
+- Enemies and items generation
+- #give (get chekushka and seeds), #spawn (summon gopnik with
+  health 10 and attack 2 with chekushka and seeds) and #pray commands.
 
 ### To do
 - Map Generation
-- Dialogs
-- New items and NPC
+- Wield-mechanic
 
 ## Features
 - **C89**/**C90** code standard.

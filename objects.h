@@ -27,6 +27,7 @@ typedef struct item {
 typedef struct player {
   item* inventory;
   short heal_counter, max_hp, x, y, hp, atk;
+  short prey_counter;
 } player;
 
 /* Game entity */
@@ -44,6 +45,9 @@ typedef struct entity {
 
 /* Item chekushka */
 #define IT_CHEKUSHKA 1
+
+/* Item seeds */
+#define IT_SEEDS 2
 
 /* Make entity */
 entity* make_e(void);
@@ -70,6 +74,6 @@ char* name_e(entity* e);
 void link_e(entity* e);
 
 /* Link item to the map. */
-void link_i(item* e);
+void link_i(item* i);
 
 #endif /* OBJECTS_H */

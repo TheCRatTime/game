@@ -16,6 +16,7 @@
 
 #include "game.h"
 #include "gc.h"
+#include "gen.h"
 #include "logic.h"
 #include "loop.h"
 #include "screen.h"
@@ -70,12 +71,23 @@ static int game_step(void) {
     game_turn();
     return OK;
   }
+  
+  if (input == '#' && spec()) return OK;
+  else if (input == '#') {
+    game_turn();
+    return OK;
+  }
 
   if (input == 'i') { show_i(); return OK; }
 
   if (!do_step(game.p_as_e(), input) && input != '.') return NOT_DRAW;
 
   game_turn();
+
+  if (game.entities == NULL) {
+    msg("Level up!");
+    return gen() ? BREAK : OK;
+  }
 
   return OK;
 }

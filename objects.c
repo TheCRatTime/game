@@ -55,6 +55,7 @@ char icon_i(item* i) {
   if (i) {
     switch (i->type) {
       case IT_CHEKUSHKA: return 'u';
+      case IT_SEEDS: return 's';
       default: return '?';
     }
   } else return '?';
@@ -64,6 +65,7 @@ char* name_i(item* i) {
   if (i) {
     switch (i->type) {
       case IT_CHEKUSHKA: return "chekushka";
+      case IT_SEEDS: return "seeds";
       default: return "some item";
     }
   } else return "some item";

@@ -32,4 +32,10 @@ int drop(void);
 /* Apply item */
 int apply(void);
 
+/* Special commands (starts with '#') */
+int spec(void);
+
+/* Make pray counter lower. */
+void decpray(void);
+
 #endif /* LOGIC_H */

@@ -159,51 +159,47 @@ static int drop_item(entity* e) {
   game.items = i;
   e->inventory = saved;
 
-  return 0;
+  return 1;
 }
 
-static void kill_entity(entity* prev, entity* e) {
-  msgf("Killed %s!", name_e(e));
-  if (prev) {
-    prev->next = e->next;
-  } else {
-    game.entities = e->next;
-  }
-
-  while (drop_item(e));
+static void kill_entity(entity** e) {
+  msgf("Killed %s!", name_e(*e));
+  
+  while (drop_item(*e));
+  
+  *e = (*e)->next;
 }
 
 static void move_enemies(void) {
-  entity* prev = NULL;
-  entity* e = game.entities;
+  entity** e = &game.entities;
 
-  for (; e; e = e->next) {
-    int dx = abs(game.player.x - e->x);
-    int dy = abs(game.player.y - e->y);
+  while (*e) {
+    int dx = abs(game.player.x - (*e)->x);
+    int dy = abs(game.player.y - (*e)->y);
 
-    if (e->hp <= 0) {
-      kill_entity(prev, e);
+    if ((*e)->hp <= 0) {
+      kill_entity(e);
       continue;
     }
     
     if (!fov_range(dx, dy) || (dx == 0 && dy == 0)) {
-      prev = e;
+      e = &(*e)->next;
       continue;
     }
 
     if (dx > dy)
-      do_step(e, game.player.x - e->x < 0 ?
+      do_step(*e, game.player.x - (*e)->x < 0 ?
               MOVE_LEFT : MOVE_RIGHT);
     else 
-      do_step(e, game.player.y - e->y < 0 ?
+      do_step(*e, game.player.y - (*e)->y < 0 ?
               MOVE_UP : MOVE_DOWN);
       
-    if (e->hp <= 0) {
-      kill_entity(prev, e);
+    if ((*e)->hp <= 0) {
+      kill_entity(e);
       continue;
     }
 
-    prev = e;
+    e = &(*e)->next;
   }
 }
 
@@ -231,7 +227,7 @@ static void set_signals(void) {
 }
 
 struct game game = {
-  {NULL, 5, 25, -1, -1, 25, 5},
+  {NULL, 5, 25, -1, -1, 25, 5, 0},
   NULL,
   NULL,
   find_entity,
