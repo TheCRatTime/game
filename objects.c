@@ -44,7 +44,7 @@ static void item_helper(void* p, int mode) {
 }
 
 item* make_i(void) {
-  item* ret = (item*)gcralloc(sizeof(entity));
+  item* ret = (item*)gcralloc(sizeof(item));
 
   gc_set(ret, item_helper);
 

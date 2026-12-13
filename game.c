@@ -80,7 +80,7 @@ static item* find_item(int x, int y) {
 #define FOV_RANGE 6
 
 static int fov_range(int dx, int dy) {
-  return (dx + dy) <= FOV_RANGE*FOV_RANGE;
+  return (dx*dx + dy*dy) <= FOV_RANGE*FOV_RANGE;
 }
 
 int do_step(entity* e, int move) {

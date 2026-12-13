@@ -146,11 +146,11 @@ int drop(void) {
 
 get_another_input:
   p = buf;
-  fgets(buf, sizeof(buf), stdin);
+  if (!fgets(buf, sizeof(buf), stdin)) return 1;
 
   len = strlen(buf);
   if (buf[len-1] != '\n') {
-    while (c != EOF || c != '\n') c = getchar();
+    while (c != EOF && c != '\n') c = getchar();
   }
 
   while (*p && !isdigit((unsigned char)*p)) p++;
@@ -256,11 +256,11 @@ int apply(void) {
 
 get_another_input:
   p = buf;
-  fgets(buf, sizeof(buf), stdin);
+  if (!fgets(buf, sizeof(buf), stdin)) return 1;
 
   len = strlen(buf);
   if (buf[len-1] != '\n') {
-    while (c != EOF || c != '\n') c = getchar();
+    while (c != EOF && c != '\n') c = getchar();
   }
 
   while (*p && !isdigit((unsigned char)*p)) p++;

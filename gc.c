@@ -39,7 +39,8 @@ static gc_obj* gc_all = NULL;
 void gc_mark(void* p) {
   if (p && !gc_to_obj(p)->marked) {
     gc_to_obj(p)->marked = 1;
-    gc_to_obj(p)->helper(p, 0);
+    if (gc_to_obj(p)->helper)
+      gc_to_obj(p)->helper(p, 0);
   }
 }
 
@@ -94,7 +95,8 @@ static void gc_markup(void) {
     if (cur->helper) {
       cur->helper(gc_to_ptr(cur), 0);
     }
-    cur = cur->next;
+    
+    cur = cur->next_root;
   }
 }
 
