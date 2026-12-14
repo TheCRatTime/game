@@ -3,3 +3,5 @@ compile_commands.json
 *.o
 *.a
 *.so
+init
+config.h

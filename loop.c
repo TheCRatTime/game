@@ -21,18 +21,73 @@
 #include "loop.h"
 #include "screen.h"
 
+#include <ctype.h>
+#include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #define BREAK    1
 #define NOT_DRAW 2
 #define OK       0
 
+static char repeat_c = '\0';
+static unsigned long repeat_for = 0;
+
+static void repeat(void) {
+  if (repeat_c && repeat_for) {
+    ungetc(repeat_c, stdin);
+    
+    /* (!(--repeat_for)) */
+    if (!--repeat_for) {
+      repeat_c = '\0';
+    }
+  }
+}
+
 static void game_turn(void) {
   heal();
   game.move_enemies();
+  decpray();
   gc_run();
 
   game.turn++;
+}
+
+static char* get_repeat(char* s, size_t siz) {
+  size_t idx = 0;
+  int c;
+  int done = 0;
+  
+  if (!s || siz <= 3) return NULL;
+
+  for (; idx < siz-2 && !done; idx++) {
+    c = getchar();
+    if (c == EOF || c == '\n') return NULL;
+    
+    s[idx] = (unsigned char)c;
+    if (!isdigit((unsigned char)c)) done = 1;
+  }
+
+  if (!done) return NULL;
+
+  return s;
+}
+
+static void set_repeat(void) {
+  char* end;
+  char buf[64] = {0};
+
+  if (!get_repeat(buf, sizeof(buf))) return;
+
+  errno = 0;
+  repeat_for = strtoul(buf, &end, 0);
+  if (end == buf || errno == ERANGE || errno) {
+    repeat_for = 0;
+    return;
+  }
+
+  repeat_c = *end;
 }
 
 static int game_step(void) {
@@ -42,8 +97,15 @@ static int game_step(void) {
     msg("Game over!");
     return BREAK;
   }
+  
+  repeat();
 
   input = getchar();
+  if (isdigit((unsigned char)input)) {
+    ungetc(input, stdin);
+    set_repeat();
+    return NOT_DRAW;
+  }
   
   if (input == 'q' || input == EOF) {
     game.running = 0;
@@ -77,6 +139,14 @@ static int game_step(void) {
     game_turn();
     return OK;
   }
+  
+  if (input == 'w' && wield()) return OK;
+  else if (input == 'w') {
+    game_turn();
+    return OK;
+  }
+  
+  if (input == '?') { help(); return OK; }
 
   if (input == 'i') { show_i(); return OK; }
 

@@ -71,7 +71,6 @@ int grab(void) {
       if (found2 == NULL) {
         nmsgf(" and ");
       } else {
-        give_player(found2);
         nmsgf(", ");
       }
 
@@ -87,18 +86,24 @@ int grab(void) {
 void show_i(void) {
   item* cur = game.player.inventory;
   
-  if (!cur) {
+  if (!cur && !game.player.right_hand) {
     msg("Haven't any items");
     return;
   }
 
   nmsg("There ");
-  if (cur->next == NULL) {
-    nmsgf("is only %s in your inventory\n", name_i(cur));
+  if (cur && cur->next == NULL) {
+    nmsgf("is only %s in your inventory", name_i(cur));
+    
+    if (game.player.right_hand) {
+      nmsgf(" and %s in your right hand", name_i(game.player.right_hand));
+    }
+    
+    msg(".");
     return;
   }
 
-  nmsg("are ");
+  if (cur) nmsg("are ");
 
   while (cur) {
     nmsgf("%s", name_i(cur));
@@ -112,7 +117,19 @@ void show_i(void) {
     cur = cur->next;
   }
 
-  msg(" in your inventory");
+  if (game.player.inventory) nmsg(" in your inventory");
+  
+  if (game.player.right_hand) {
+    if (game.player.inventory) {
+      nmsg(" and ");
+    } else {
+      nmsg("is only ");
+    }
+    
+    nmsgf("%s in your right hand", name_i(game.player.right_hand));
+  }
+
+  msg(".");
 }
 
 void heal(void) {
@@ -129,17 +146,16 @@ static void skip_garbage_input(void) {
   while (c != EOF && c != '\n') c = getchar();
 }
 
-static item* pop_item(const char* desc, const char* err) {
+static item* get_item(const char* desc, const char* err) {
   unsigned long i = 0;
   unsigned long need = 0;
   item* cur;
   char buf[32] = {0};
   char* end;
   size_t len;
-  item* prev = NULL;
   char* p;
 
-  if (!game.player.inventory) {
+  if (!game.player.inventory && !game.player.right_hand) {
     msg(err);
     return NULL;
   }
@@ -147,13 +163,24 @@ static item* pop_item(const char* desc, const char* err) {
   cur = game.player.inventory;
   while (cur) {
     nmsgf("%lu=%s", ++i, name_i(cur));
-    if (cur->next && cur->next->next == NULL) {
+    if (cur->next && cur->next->next == NULL &&
+        !game.player.right_hand) {
       nmsg(" and ");
     } else if (cur->next) {
       nmsg(", ");
     }
     
     cur = cur->next;
+  }
+
+  if (game.player.right_hand) {
+    if (i > 0) {
+      nmsg(" and ");
+    } else {
+      nmsg("There is only ");
+    }
+
+    nmsgf("%lu=%s in your right hand", ++i, name_i(game.player.right_hand));
   }
 
   nmsgf(".\n%s ", desc);
@@ -186,15 +213,23 @@ get_another_input:
     msg("Too long digit (haven't item)");
     return NULL;
   } else if (need == 0) {
-    msgf("Items are from 1 to %lu", i);
+    if (i > 1) {
+      msgf("Items are from 1 to %lu", i);
+    } else {
+      msgf("Only %s (1) in your inventory",
+           name_i(game.player.inventory));
+    }
+
     return NULL;
   }
+
+  if (need == i && game.player.right_hand)
+    return game.player.right_hand;
 
   i = 0;
   cur = game.player.inventory;
   
   while (++i != need && cur) {
-    prev = cur;
     cur = cur->next;
   }
 
@@ -202,20 +237,40 @@ get_another_input:
     msg("Can't seek item");
     return NULL;
   }
-
-  if (prev) {
-    prev->next = cur->next;
-  } else {
-    game.player.inventory = cur->next;
-  }
   
   return cur;
 }
 
+static void cut_item(item* i) {
+  item* cur = game.player.inventory;
+  
+  if (!i) return;
+
+  if (i == game.player.right_hand) {
+    game.player.right_hand = NULL;
+    return;
+  }
+
+  if (i == cur) {
+    game.player.inventory = i->next;
+    return;
+  }
+
+  while (cur && cur->next != i) {
+    cur = cur->next;
+  }
+
+  if (cur) {
+    cur->next = i->next;
+  }
+}
+
 int drop(void) {
-  item* i = pop_item("What do you want to drop?", "Haven't items to drop");
+  item* i = get_item("What do you want to drop?", "Haven't items to drop");
   
   if (!i) return 1;
+
+  cut_item(i);
   
   i->x = game.player.x;
   i->y = game.player.y;
@@ -234,8 +289,8 @@ static void heal_by(int n) {
     game.player.hp = game.player.max_hp;
 }
 
-static void apply_item(item* i) {
-  if (!i) return;
+static int apply_item(item* i) {
+  if (!i) return 1;
 
   switch (i->type) {
     case IT_CHEKUSHKA:
@@ -246,16 +301,54 @@ static void apply_item(item* i) {
       msg("Ate seeds.");
       heal_by(2);
       break;
-    default: msg("Nothing happens");
+    case IT_APPLE:
+      msg("Ate apple");
+      heal_by(4);
+      break;
+    default:
+      msg("Nothing happens");
+      return 1;
   }
+  
+  cut_item(i);
+
+  return 0;
 }
 
 int apply(void) {
   item* i =
-    pop_item("What do you want to apply?", "Haven't items to apply");
+    get_item("What do you want to apply?", "Haven't items to apply");
   if (!i) return 1;
 
-  apply_item(i);
+  return apply_item(i);
+}
+
+int wield(void) {
+  item* w =
+    get_item("What do you want to wield?", "Haven't items to wield");
+  
+  if (!w) return 1;
+
+  switch (w->type) {
+    case IT_IRON_STICK:
+      if (game.player.right_hand == w) {
+        msgf("Already wield %s!", name_i(w));
+        return 1;
+      }
+
+      if (game.player.right_hand)
+        give_player(game.player.right_hand);
+      
+      msgf("Wielded %s (+%hd ATK)", name_i(w), pow_i(w));
+
+      game.player.right_hand = w;
+      break;
+    default:
+      msgf("Cannot wield %s!", name_i(w));
+      return 1;
+  }
+
+  cut_item(w);
   
   return 0;
 }
@@ -326,7 +419,7 @@ static int spec_give(char* input) {
 }
 
 static void reset_pray(void) {
-  game.player.prey_counter = 200;
+  game.player.pray_counter = 200;
 }
 
 static void sleep_s(double n) {
@@ -415,43 +508,51 @@ static void pray_kill_next_to(void) {
 static int spec_pray(char* input) {
   if (strcmp(input, "pray")) return 0;
 
-  msg("You begin preying to TheCRatTime...");
+  msg("You begin praying to TheCRatTime...");
+  
   game.turn += 3;
-  sleep_s(3.0);
+  sleep_s(2.0);
+  
   msg("You finish your prayer");
-    sleep_s(1.0);
+  sleep_s(1.0);
 
-  if (game.player.hp < 5 && game.player.prey_counter < 100) {
+  if (game.player.hp < 5 && game.player.pray_counter < 50) {
     msg("You hear a voice...");
     sleep_s(1.0);
+    
     msg("- \"Chekushka begin\"");
     sleep_s(1.0);
+    
     pray_its_chekushka();
     pray_kill_next_to();
+    
     msg("You feel better. You found many chekushka in your inventory.");
     reset_pray();
+    
     sleep_s(1.0);
-  } else if (game.player.hp < 9 && game.player.prey_counter < 100) {
+  } else if (game.player.hp < 9 && game.player.pray_counter < 50) {
     msg("You hear a voice...");
     sleep_s(1.0);
+    
     msg("- \"..human not equals NULL, continue...\"");
     sleep_s(1.0);
+    
     pray_heal();
     pray_kill_next_to();
+    
     msg("You feeling better. You found chekushka "
         "and seeds in your inventory.");
     reset_pray();
+    
     sleep_s(1.0);
-  } else if (game.player.prey_counter <= 100) {
+  } else if (game.player.pray_counter <= 100) {
     msg("Nothing happens.");
     reset_pray();
     sleep_s(1.0);
-    return 1;
   } else {
     msg("You hear a voice...");
     sleep_s(1.0);
     msg("- \"Aborted (human dumped)\"");
-    sleep_s(1.0);
     pray_attack();
     reset_pray();
     sleep_s(1.0);
@@ -476,10 +577,10 @@ int spec(void) {
 
   /* Without if.
      Example: wrote '#spawn'
-     1 || 0 || 0== 1
+     1 || 0 || 0 || 0 == 1
      
      Command was. Another: '#garbage'
-     0 || 0 || 0 == 0
+     0 || 0 || 0 || 0 == 0
      Command wasn't.
      Next will be executed IF previous command returns 0. */
   was = spec_spawn(cmd) || spec_give(cmd) || spec_pray(cmd) ||
@@ -493,8 +594,47 @@ int spec(void) {
 }
 
 void decpray(void) {
-  if (game.player.prey_counter < 0)
-    game.player.prey_counter = 0;
-  else if (game.player.prey_counter > 0)
-    game.player.prey_counter--;
+  if (game.player.pray_counter < 0)
+    game.player.pray_counter = 0;
+  else if (game.player.pray_counter > 0)
+    game.player.pray_counter--;
+}
+
+static void print_endline(void) {
+  char buf[128] = {0};
+  int i = 0;
+  int max = (MAP_WI > 128 ? 128 : MAP_WI);
+  
+  for (; i < max; i++) {
+    buf[i] = '-';
+  }
+
+  msg(buf);
+}
+
+void help(void) {
+  msg("h, j, k, l = go left/down/up/right");
+  msg("a - apply item");
+  msg("d - drop item");
+  msg("w - wield item");
+  msg("# - use other commands");
+  msg("  #pray - pray to TheCRatTime");
+  msg("  #spawn - spawn gopnik with chekushka and seeds (10 HP, 2 ATK)");
+  msg("  #give - give to playet chekushka and seeds");
+  msg("On the map: #e -> entity, #i -> item");
+  msg("@ - YOU #e");
+  msg("g - gopnik #e");
+  msg("a - apple #i");
+  msg("u - chekushka #i");
+  msg("s - seeds #i");
+  msg("/ - iron stick #i");
+  msg("How to fight: go to the enemy (if enemy "
+      "is on right, go to the right)");
+  msg("More about pray: after praying, the timer for 200 steps for "
+      "starts, if timer > 100, will be attack or kill you, if "
+      "<= 100 but > 50, nothing happens, if timer < 50 and hp < 9"
+      " TheCRatTime will helps, but if hp > 9 nothing happens.");
+  msg("");
+  msg("After every praying the timer is resets to 200.");
+  print_endline();
 }

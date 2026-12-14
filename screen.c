@@ -15,6 +15,7 @@
  */
 
 #include "game.h"
+#include "objects.h"
 #include "screen.h"
 
 #include <stdio.h>
@@ -22,6 +23,10 @@
 
 char map[MAP_HE][MAP_WI] = {0};
 static char screen[MAP_HE][MAP_WI+1] = {0};
+
+static short calc_p_power(void) {
+  return game.player.atk + pow_i(game.player.right_hand);
+}
 
 int map_can(int x, int y) {
   if (x < 0 || y < 0 || y > MAP_HE-1 || x > MAP_WI-1)
@@ -74,7 +79,7 @@ void draw(void) {
   /* Info. */
   printf("YOU: HP:%hd/%hd, ATK:%hd, TURN:%lu\n",
          game.player.hp, game.player.max_hp,
-         game.player.atk, game.turn);
+         calc_p_power(), game.turn);
   fflush(stdout);
 }
 

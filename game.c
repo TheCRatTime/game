@@ -27,6 +27,7 @@ static void game_helper(void* p, int mode) {
 
   if (mode == 0) {
     gc_mark(game.player.inventory);
+    gc_mark(game.player.right_hand);
     gc_mark(game.entities);
     gc_mark(game.items);
   }
@@ -45,6 +46,7 @@ static entity* player_as_entity(void) {
   e.atk = game.player.atk;
   e.hp = game.player.hp;
   e.inventory = game.player.inventory;
+  e.right_hand = game.player.right_hand;
   e.next = NULL;
   e.type = EN_PLAYER;
   e.x = game.player.x;
@@ -83,6 +85,12 @@ static int fov_range(int dx, int dy) {
   return (dx*dx + dy*dy) <= FOV_RANGE*FOV_RANGE;
 }
 
+static short calc_strength(entity* e) {
+  /* In pow_i() function i checks before using and returns
+    0 if i == NULL. (See: objects.c) */
+  return e->atk + pow_i(e->right_hand);
+}
+
 int do_step(entity* e, int move) {
   entity* e2 = NULL;
   short tx, ty;
@@ -113,16 +121,16 @@ int do_step(entity* e, int move) {
 
   e2 = game.find_e(tx, ty);
   if (e2) {
-    e2->hp -= e->atk;
+    e2->hp -= calc_strength(e);
     
     if (e2->type == EN_PLAYER) {
       msgf("%s attack you!", name_e(e));
 
       /* e2 gave as fake entity struct, need to change real
          player HP. */
-      game.player.hp -= e->atk;
+      game.player.hp -= calc_strength(e);
     } else if (e->type == EN_PLAYER) {
-      msgf("Attack %s!", name_e(e));
+      msgf("You attack %s!", name_e(e2));
     } else {
       msgf("%s attack %s!", name_e(e), name_e(e2));
     }
@@ -166,6 +174,17 @@ static void kill_entity(entity** e) {
   msgf("Killed %s!", name_e(*e));
   
   while (drop_item(*e));
+
+  if ((*e)->right_hand) {
+    item* w = (*e)->right_hand;
+    w->x = (*e)->x;
+    w->y = (*e)->y;
+    
+    (*e)->right_hand = NULL;
+    
+    w->next = game.items;
+    game.items = w;
+  }
   
   *e = (*e)->next;
 }
@@ -227,7 +246,7 @@ static void set_signals(void) {
 }
 
 struct game game = {
-  {NULL, 5, 25, -1, -1, 25, 5, 0},
+  {NULL, NULL, 5, 25, -1, -1, 25, 5, 0},
   NULL,
   NULL,
   find_entity,

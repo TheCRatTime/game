@@ -26,14 +26,16 @@ typedef struct item {
 /* Game player */
 typedef struct player {
   item* inventory;
+  item* right_hand;
   short heal_counter, max_hp, x, y, hp, atk;
-  short prey_counter;
+  short pray_counter;
 } player;
 
 /* Game entity */
 typedef struct entity {
   struct entity* next;
   item* inventory;
+  item* right_hand;
   short x, y, hp, atk, type;
 } entity;
 
@@ -48,6 +50,12 @@ typedef struct entity {
 
 /* Item seeds */
 #define IT_SEEDS 2
+
+/* Item apple */
+#define IT_APPLE 3
+
+/* Item iron stick */
+#define IT_IRON_STICK 4
 
 /* Make entity */
 entity* make_e(void);
@@ -75,5 +83,8 @@ void link_e(entity* e);
 
 /* Link item to the map. */
 void link_i(item* i);
+
+/* Calculate power of item. */
+short pow_i(item* i);
 
 #endif /* OBJECTS_H */

@@ -25,11 +25,7 @@
 /* Floor on the map */
 #define MAP_FLOOR '.'
 
-/* Map width */
-#define MAP_WI 60
-
-/* Map height */
-#define MAP_HE 20
+#include "config.h"
 
 /* Map */
 extern char map[MAP_HE][MAP_WI];

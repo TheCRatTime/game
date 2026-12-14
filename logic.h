@@ -38,4 +38,10 @@ int spec(void);
 /* Make pray counter lower. */
 void decpray(void);
 
+/* Wield an item */
+int wield(void);
+
+/* View help */
+void help(void);
+
 #endif /* LOGIC_H */

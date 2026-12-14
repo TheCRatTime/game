@@ -51,14 +51,15 @@ static int spawn_e(int type) {
   
   if (!e || !i) return 1;
 
-  i->type = rand() & 1 ? IT_CHEKUSHKA : IT_SEEDS;
+  i->type = rand() & 1 ? IT_CHEKUSHKA :
+            rand() & 1 ? IT_SEEDS : IT_APPLE;
   e->type = (short)type;
   e->inventory = i;
 
   switch (e->type) {
     case EN_GOPNIK:
-      e->hp = (short)(10 * gen_level);
-      e->atk = (short)(2 * gen_level);
+      e->hp = (short)(5 * gen_level);
+      e->atk = (short)(1 * gen_level);
       break;
     default: return 1;
   }
@@ -80,9 +81,43 @@ static int spawn_e(int type) {
 static int spawn_player(void) {
   int tries = 50;
 
+  if (gen_level == 1) {
+    /* Giving to a player:
+       - iron stick weapon
+       - 2 chekushkas
+       - 2 seeds
+       - apple */
+    item* w = make_i();
+    item* i = make_i();
+    item* i2 = make_i();
+    item* i3 = make_i();
+    item* i4 = make_i();
+    item* i5 = make_i();
+    
+    if (!w || !i || !i2 || !i3 || !i4 || !i5) return 1;
+
+    i->next = i2;
+    i2->next = i3;
+    i3->next = i4;
+    i4->next = i5;
+    i5->next = game.player.inventory;
+    game.player.inventory = i;
+
+    i->type = IT_CHEKUSHKA;
+    i2->type = IT_APPLE;
+    i3->type = IT_SEEDS;
+    i4->type = IT_SEEDS;
+    i5->type = IT_CHEKUSHKA;
+
+    w->type = IT_IRON_STICK;
+    game.player.right_hand = w;
+  }
+
   game.player.max_hp += (short)(5 * (gen_level > 1));
   game.player.atk += (short)(2 * (gen_level > 1));
   
+  if (map_step(game.player.x, game.player.y)) return 0;
+
   do {
     game.player.x = rand() % MAP_WI;
     game.player.y = rand() % MAP_HE;
@@ -115,8 +150,23 @@ int gen(void) {
 
   if (spawn_e(EN_GOPNIK) ||
       spawn_e(EN_GOPNIK) ||
+      spawn_e(EN_GOPNIK) ||
+      spawn_e(EN_GOPNIK) ||
+      spawn_e(EN_GOPNIK) ||
+      spawn_e(EN_GOPNIK) ||
+      spawn_e(EN_GOPNIK) ||
+      spawn_e(EN_GOPNIK) ||
+      spawn_i(IT_CHEKUSHKA) ||
+      spawn_i(IT_CHEKUSHKA) ||
       spawn_i(IT_CHEKUSHKA) ||
       spawn_i(IT_SEEDS) ||
+      spawn_i(IT_SEEDS) ||
+      spawn_i(IT_SEEDS) ||
+      spawn_i(IT_SEEDS) ||
+      spawn_i(IT_SEEDS) ||
+      spawn_i(IT_APPLE) ||
+      spawn_i(IT_APPLE) ||
+      spawn_i(IT_APPLE) ||
       spawn_player()) return 1;
 
   return 0;
